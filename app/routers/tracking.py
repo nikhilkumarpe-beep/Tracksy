@@ -6,7 +6,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, desc
 from app.database import get_db
 from app.models import Order, TrackingEvent, OrderStatus, TransportMode
-from app.schemas import TrackingEventCreate, TrackingEventOut
+from app.schemas import TrackingEventCreate
+from app.auth import RoleChecker, User, UserRole
+from app.routers.orders import get_visible_order
 
 router = APIRouter()
 
@@ -47,24 +49,21 @@ async def public_track(tracking_id: str, db: AsyncSession = Depends(get_db)):
 
 @router.post("/update")
 async def post_location(
-    event: TrackingEventCreate, 
+    event: TrackingEventCreate,
+    current_user: User = Depends(RoleChecker([UserRole.DRIVER, UserRole.ADMIN])),
     db: AsyncSession = Depends(get_db)
 ):
     """Driver posts location updates."""
-    new_event = TrackingEvent(**event.model_dump())
-    db.add(new_event)
-    
-    # Update order status if it was assigned
-    result = await db.execute(select(Order).where(Order.id == event.order_id))
-    order = result.scalars().first()
-    if order and order.status == OrderStatus.ASSIGNED:
+    order = await get_visible_order(event.order_id, current_user, db)
+    db.add(TrackingEvent(**event.model_dump()))
+    if order.status == OrderStatus.ASSIGNED:
         order.status = OrderStatus.IN_TRANSIT
         
     await db.commit()
     return {"status": "recorded"}
 
 @router.get("/live")
-async def live_stream(request: Request, db: AsyncSession = Depends(get_db)):
+async def live_stream(request: Request, _admin: User = Depends(RoleChecker([UserRole.ADMIN]))):
     """SSE endpoint for live dashboard updates."""
     async def event_generator():
         while True:

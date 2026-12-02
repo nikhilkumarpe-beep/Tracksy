@@ -1,41 +1,44 @@
 import datetime
 from typing import List, Optional
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy import select, update, desc
+from sqlalchemy import select, desc
 from app.database import get_db
 from app.models import Order, User, Supplier, Vehicle, Driver, OrderStatus, Priority, TransportMode, TrackingEvent
 from app.schemas import OrderCreate, OrderOut, TrackingEventOut
-from app.auth import get_current_user, RoleChecker, UserRole
+from app.auth import get_current_active_user, RoleChecker, UserRole
 from app.services.route_optimizer import route_optimizer
 from app.services.eta_engine import eta_engine
-from app.services.carbon_calculator import carbon_calculator
 from app.services.ai_explanation import ai_explanation as ai_expr
 
 router = APIRouter()
+
+def visible_orders(user: User):
+    query = select(Order)
+    if user.role == UserRole.ADMIN:
+        return query
+    if user.role == UserRole.SUPPLIER:
+        return query.where(Order.supplier_id.in_(select(Supplier.id).where(Supplier.user_id == user.id)))
+    if user.role == UserRole.DRIVER:
+        return query.where(Order.driver_id.in_(select(Driver.id).where(Driver.user_id == user.id)))
+    return query.where(Order.customer_id == user.id)
+
+
+async def get_visible_order(order_id: int, user: User, db: AsyncSession) -> Order:
+    order = await db.scalar(visible_orders(user).where(Order.id == order_id))
+    if order is None:
+        raise HTTPException(status_code=404, detail="Order not found")
+    return order
+
 
 @router.get("/", response_model=List[OrderOut])
 async def get_orders(
     status: Optional[OrderStatus] = None,
     priority: Optional[Priority] = None,
-    current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db)
+    current_user: User = Depends(get_current_active_user),
+    db: AsyncSession = Depends(get_db),
 ):
-    query = select(Order)
-    if current_user.role == UserRole.SUPPLIER:
-        # Supplier sees only their orders
-        sup_res = await db.execute(select(Supplier).where(Supplier.user_id == current_user.id))
-        supplier = sup_res.scalars().first()
-        if supplier:
-            query = query.where(Order.supplier_id == supplier.id)
-    elif current_user.role == UserRole.CUSTOMER:
-        query = query.where(Order.customer_id == current_user.id)
-    elif current_user.role == UserRole.DRIVER:
-        drv_res = await db.execute(select(Driver).where(Driver.user_id == current_user.id))
-        driver = drv_res.scalars().first()
-        if driver:
-            query = query.where(Order.driver_id == driver.id)
-            
+    query = visible_orders(current_user)
     if status:
         query = query.where(Order.status == status)
     if priority:
@@ -99,23 +102,36 @@ async def create_order(
     return new_order
 
 @router.get("/{order_id}", response_model=OrderOut)
-async def get_order(order_id: int, db: AsyncSession = Depends(get_db)):
-    result = await db.execute(select(Order).where(Order.id == order_id))
-    order = result.scalars().first()
-    if not order:
-        raise HTTPException(status_code=404, detail="Order not found")
-    return order
+async def get_order(
+    order_id: int,
+    current_user: User = Depends(get_current_active_user),
+    db: AsyncSession = Depends(get_db),
+):
+    return await get_visible_order(order_id, current_user, db)
+
 
 @router.patch("/{order_id}/status")
-async def update_status(order_id: int, status: OrderStatus, db: AsyncSession = Depends(get_db)):
-    await db.execute(update(Order).where(Order.id == order_id).values(status=status))
-    if status == OrderStatus.DELIVERED:
-        await db.execute(update(Order).where(Order.id == order_id).values(delivered_at=datetime.datetime.utcnow()))
+async def update_status(
+    order_id: int,
+    status: OrderStatus,
+    current_user: User = Depends(RoleChecker([UserRole.ADMIN, UserRole.DRIVER])),
+    db: AsyncSession = Depends(get_db),
+):
+    order = await get_visible_order(order_id, current_user, db)
+    order.status = status
+    if status == OrderStatus.DELIVERED and order.delivered_at is None:
+        order.delivered_at = datetime.datetime.now(datetime.timezone.utc)
     await db.commit()
     return {"status": "success"}
 
+
 @router.get("/{order_id}/tracking", response_model=List[TrackingEventOut])
-async def get_tracking(order_id: int, db: AsyncSession = Depends(get_db)):
+async def get_tracking(
+    order_id: int,
+    current_user: User = Depends(get_current_active_user),
+    db: AsyncSession = Depends(get_db),
+):
+    await get_visible_order(order_id, current_user, db)
     result = await db.execute(
         select(TrackingEvent)
         .where(TrackingEvent.order_id == order_id)
