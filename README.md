@@ -1,62 +1,55 @@
-# Tracksy — AI-Powered Intelligent Logistics Optimization System
+# Tracksy
 
-Tracksy is a production-grade, full-stack logistics SaaS designed to optimize multimodal global supply chains. It features a multimodal route optimizer, AI-driven ETA predictions, real-time fleet tracking, and automated disruption management.
+Tracksy is a team engineering prototype for comparing shipping options and monitoring demo shipments. The FastAPI application serves role-specific dashboards, provides REST endpoints, and uses SQLite for local data.
 
-## Quick Start (macOS M4 Pro)
+## What the demo covers
+
+- Compare road, rail, air, and sea options using estimated cost, travel time, and CO₂.
+- View seeded orders, vehicles, and tracking events from the admin, supplier, customer, and driver dashboards.
+- Explore ETA estimates that combine distance, mode speed, traffic, weather, and a simulated historical factor.
+- Inspect the API and its request schemas in the interactive OpenAPI documentation.
+
+## Run locally
+
+Use Python 3.11 and run these commands from the repository root.
 
 ```bash
-cd Tracksy2.0
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-cp .env.example .env       # optionally add API keys
+git clone https://github.com/nikhilkumarpe-beep/Tracksy.git
+cd Tracksy
+python -m venv .venv
+```
+
+Activate the environment with `source .venv/bin/activate` on macOS or Linux, or `.venv\Scripts\Activate.ps1` in PowerShell. Then install and start:
+
+```bash
+python -m pip install -r requirements.txt
 python run.py
 ```
 
-Open [http://localhost:8000](http://localhost:8000) — database is seeded automatically on first run.
+Open [the local login page](http://localhost:8000/login) or [API documentation](http://localhost:8000/docs). The launcher uses the repository's SQLite demo database and seeds it if the default database file is missing.
 
-## Demo Credentials
+| Role | Demo email |
+| --- | --- |
+| Admin | `admin@tracksy.io` |
+| Supplier | `supplier@demo.com` |
+| Customer | `customer@demo.com` |
+| Driver | `driver@demo.com` |
 
-| Role | Email | Password |
-| :--- | :--- | :--- |
-| **Admin** | admin@tracksy.io | tracksy2024 |
-| **Supplier** | supplier@demo.com | tracksy2024 |
-| **Customer** | customer@demo.com | tracksy2024 |
-| **Driver** | driver@demo.com | tracksy2024 |
+All seeded accounts use `tracksy2024`. Run the demo on your own machine with synthetic data. The application has development defaults and shared demo credentials.
 
-## Feature Tour
+## Repository layout
 
-1.  **Admin Dashboard**: Real-time fleet map with animated markers, KPI cards with count-up animations, and a "Simulate Disruption" engine.
-2.  **Multimodal Routing**: AI-optimized routes across Road, Air, Sea, and Rail with cost-vs-speed tradeoffs.
-3.  **Real-Time Tracking**: SSE and WebSocket-powered live position updates and status changes.
-4.  **Self-Learning ETA**: A regression-based ETA engine that improves accuracy over time using historical data.
-5.  **Carbon Footprint**: Automated CO2 calculation per mode with eco-friendly route suggestions.
-6.  **Collaborative Logistics**: Smart capacity sharing alerts to optimize unused truck space.
+| Path | Purpose |
+| --- | --- |
+| `run.py` | Local launcher |
+| `app/main.py` | FastAPI application and dashboard routes |
+| `app/routers/` | Authentication, orders, fleet, tracking, and alerts |
+| `app/services/` | Routing, ETA, weather, traffic, and scheduling logic |
+| `app/templates/` and `app/static/` | Dashboard UI and assets |
+| `app/seed.py` | Synthetic demo data generation |
 
-## Architecture
+## Scope and limitations
 
-```mermaid
-graph TD
-    User((User)) -->|Browser| Frontend[HTML5/Tailwind/Vanilla JS]
-    Frontend -->|REST/WS/SSE| Backend[FastAPI]
-    Backend -->|Async SQLAlchemy| DB[(SQLite)]
-    Backend -->|Intelligent Services| Routes[Route Optimizer]
-    Backend -->|Intelligent Services| ETA[ETA Engine]
-    Backend -->|External APIs| Google[Google Maps]
-    Backend -->|External APIs| OpenWeather[OpenWeather]
-    Backend -->|External APIs| TomTom[TomTom]
-```
+Route comparisons use distance and mode assumptions. ETA calculation uses rules and a simulated historical adjustment. Treat the numbers as demo estimates. Optional API keys can be set in a local `.env` using the setting names in `app/config.py`.
 
-## Folder Structure
-
-```text
-Tracksy2.0/
-├── app/
-│   ├── routers/       # REST API Endpoints
-│   ├── services/      # AI & Logic Services
-│   ├── static/        # CSS, JS, Assets
-│   └── templates/     # HTML5 Portals (Jinja2)
-├── run.py             # Entry Point
-├── requirements.txt   # Dependencies
-└── tracksy.db         # Auto-generated SQLite
-```
+This fork follows the [upstream Tracksy team repository](https://github.com/priyadharshiniep05/Tracksy).
