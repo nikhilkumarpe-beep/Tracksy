@@ -48,3 +48,19 @@ class ShipmentBooking(unittest.TestCase):
 
     def test_order_detail_requires_login(self):
         self.assertEqual(self.client.get("/api/orders/1").status_code, 401)
+
+    def test_customer_dashboard_opens_deliveries(self):
+        dashboard = self.client.get("/customer/dashboard")
+        self.assertEqual(dashboard.status_code, 200)
+        self.assertIn('id="dispatch-title">My deliveries</h1>', dashboard.text)
+        self.assertIn('id="dispatch-list"', dashboard.text)
+        self.assertNotIn('class="dispatch-action" href="/supplier/new-order"', dashboard.text)
+
+    def test_unknown_public_tracking_returns_not_found(self):
+        response = self.client.get("/api/tracking/public/missing-test-id")
+        self.assertEqual(response.status_code, 404)
+
+    def test_readiness_checks_database(self):
+        response = self.client.get("/health/ready")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json(), {"status": "ready"})
