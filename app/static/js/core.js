@@ -72,18 +72,17 @@ const Tracksy = {
     },
 
     initCounter() {
-        const counters = document.querySelectorAll('.counter');
-        counters.forEach(counter => {
-            const target = +counter.getAttribute('data-target');
-            const count = +counter.innerText;
-            const inc = target / 100;
-            if (count < target) {
-                counter.innerText = Math.ceil(count + inc);
-                setTimeout(() => this.initCounter(), 10);
-            } else {
-                counter.innerText = target;
+        const counters = Array.from(document.querySelectorAll('.counter'));
+        const started = performance.now();
+        function frame(now) {
+            const progress = Math.min(1, (now-started)/350);
+            for (const counter of counters) {
+                const target = Number(counter.dataset.target);
+                counter.textContent = progress === 1 ? target : Math.round(target*progress);
             }
-        });
+            if (progress < 1) requestAnimationFrame(frame);
+        }
+        requestAnimationFrame(frame);
     }
 };
 

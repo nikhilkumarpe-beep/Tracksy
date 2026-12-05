@@ -106,10 +106,11 @@
                 document.body.classList.add(`role-${role}`);
                 
                 // RBAC UI Filtering
-                document.querySelectorAll(role === 'admin' ? '.admin-only' : 
-                          role === 'supplier' ? '.supplier-only' : 
-                          role === 'driver' ? '.driver-only' : '').forEach(el => el.classList.remove('hidden'));
-                
+                for (const link of document.querySelectorAll('.admin-only,.supplier-only,.driver-only')) {
+                    link.hidden = !link.classList.contains(role + '-only');
+                    link.style.display = link.hidden ? 'none' : '';
+                }
+
                 // Fetch me
                 try {
                     const me = await Tracksy.fetch('/auth/me');

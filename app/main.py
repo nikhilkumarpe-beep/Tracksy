@@ -88,6 +88,11 @@ async def supplier_dashboard(request: Request):
 async def supplier_new_order(request: Request):
     return templates.TemplateResponse("supplier/new_order.html", {"request": request})
 
+@app.get("/customer/dashboard")
+async def customer_dashboard(request: Request):
+    return templates.TemplateResponse("customer/home.html", {"request": request})
+
+
 @app.get("/track/{tracking_id}")
 async def customer_tracking(request: Request, tracking_id: str):
     return templates.TemplateResponse("customer/live.html", {"request": request, "tracking_id": tracking_id})
