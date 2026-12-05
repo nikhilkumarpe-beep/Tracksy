@@ -35,6 +35,9 @@ async def seed_data():
         await conn.run_sync(Base.metadata.create_all)
 
     async with AsyncSessionLocal() as db:
+        if await db.scalar(select(User.id).limit(1)) is not None:
+            return
+
         # 1. Create Users
         users_data = [
             ("admin@tracksy.io", UserRole.ADMIN, "Admin User"),

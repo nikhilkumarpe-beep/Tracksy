@@ -4,7 +4,13 @@ Tracksy is a final-year engineering project for comparing freight estimates, boo
 
 ![Supplier portal after booking a Bengaluru to Chennai shipment](docs/shipment-demo.png)
 
+## Open in a browser
+
+[Start a Tracksy Codespace](https://codespaces.new/nikhilkumarpe-beep/Tracksy). Sign in to GitHub, create the codespace, and wait for setup. In **Ports**, open **Tracksy (8000)** in your browser. Each workspace has its own demo shipments. GitHub account quotas apply.
+
 ## Run locally
+On Windows, install Python 3.12 and double-click **Start-Tracksy.cmd** in the extracted repository. It prepares the environment, starts the server and opens the login page.
+
 
 Use Python 3.11 or 3.12. From a terminal:
 
@@ -20,6 +26,8 @@ Activate with `source .venv/bin/activate` on macOS/Linux or `.venv\Scripts\Activ
 python -m pip install -r requirements.txt
 python run.py
 ```
+
+Keep the terminal running. If port 8000 is busy, use `python run.py --port 8010` and open port 8010 instead.
 
 Open http://127.0.0.1:8000/login and click **Supplier Login**. Open **New Order** at `/supplier/new-order`. Select Bengaluru, Chennai, Road and 500 kg. Click **Calculate quote**, then **Confirm shipment**. Copy the tracking ID into `/track/YOUR_ID`. API documentation is available at `/docs`.
 

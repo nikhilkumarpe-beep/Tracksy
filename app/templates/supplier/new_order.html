@@ -8,12 +8,13 @@
 <div class="planner-grid"><form id="order-form">
 <h2>Shipment details</h2>
 <label>Origin hub<select id="origin"></select></label>
+<button type="button" id="swap" aria-label="Swap origin and destination">⇄ Swap hubs</button>
 <label>Destination hub<select id="destination"></select></label>
 <label>Freight mode<select id="mode"><option value="road">Road</option><option value="rail">Rail</option><option value="air">Air</option><option value="sea">Sea</option><option value="multimodal">Multimodal</option></select></label>
 <label>Cargo weight (kg)<input id="weight" type="number" min="0.1" step="0.1" required value="500"></label>
 <label>Volume (m³)<input id="volume" type="number" min="0.01" step="0.01" required value="1.5"></label>
 <label>Goods description<input id="goods" required maxlength="120" value="Electronics"></label>
-<button>Calculate quote</button></form>
+<button type="submit">Calculate quote</button></form>
 <section class="quote" aria-live="polite"><h2>Shipment estimate</h2><p id="summary">Choose your hubs and calculate a quote.</p>
 <dl id="metrics"></dl><small>Estimates use straight-line distance and illustrative freight rates. Mode availability and carrier schedules require independent confirmation. Duration excludes handling and delays.</small>
 <button id="book" hidden>Confirm shipment</button><p id="feedback" role="status"></p></section></div></section>

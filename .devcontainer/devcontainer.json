@@ -1,0 +1,8 @@
+{
+  "name": "Tracksy",
+  "image": "mcr.microsoft.com/devcontainers/python:1-3.12-bookworm",
+  "postCreateCommand": "python -m pip install -r requirements.txt",
+  "postStartCommand": "nohup python run.py --no-browser > /tmp/tracksy.log 2>&1 < /dev/null &",
+  "forwardPorts": [8000],
+  "portsAttributes": {"8000": {"label": "Tracksy", "onAutoForward": "notify"}}
+}

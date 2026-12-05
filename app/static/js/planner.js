@@ -24,9 +24,22 @@ function resetQuote() {
     field('feedback').textContent = '';
     field('summary').textContent = 'Calculate a quote for these shipment details.';
 }
-form.addEventListener('input', resetQuote);
+let timer;
+function scheduleQuote() {
+    clearTimeout(timer);
+    resetQuote();
+    if (form.checkValidity()) timer = setTimeout(() => form.requestSubmit(), 280);
+}
+form.addEventListener('input', scheduleQuote);
+field('swap').addEventListener('click', () => {
+    const origin = field('origin');
+    const destination = field('destination');
+    [origin.value, destination.value] = [destination.value, origin.value];
+    scheduleQuote();
+});
 form.addEventListener('submit', async event => {
     event.preventDefault();
+    clearTimeout(timer);
     resetQuote();
     const request = revision;
     const origin = field('origin').value;
@@ -35,6 +48,7 @@ form.addEventListener('submit', async event => {
         field('feedback').textContent = 'Choose two different hubs.';
         return;
     }
+    field('summary').textContent = origin + ' → ' + dest + ' · Updating estimate…';
     const payload = {
         origin_city: origin, origin_country: countries[origin] || 'India', origin_address: origin + ' hub',
         origin_lat: hubs[origin][0], origin_lon: hubs[origin][1],
@@ -57,20 +71,34 @@ form.addEventListener('submit', async event => {
         quotedOrder = payload;
         book.hidden = false;
     } catch (error) {
-        if (request === revision) field('feedback').textContent = error.message;
+        if (request === revision) {
+            field('summary').textContent = 'Estimate unavailable';
+            field('feedback').textContent = error.message + '. Select Calculate quote to retry.';
+        }
     }
 });
 book.addEventListener('click', async () => {
     if (!quotedOrder || book.disabled) return;
     book.disabled = true;
+    form.inert = true;
+    book.textContent = 'Booking…';
+    field('feedback').textContent = 'Sending your shipment to dispatch…';
     try {
         const order = await Tracksy.fetch('/orders/', {method:'POST', body:JSON.stringify(quotedOrder)});
         field('feedback').textContent = 'Shipment booked. Tracking ID: ' + order.tracking_id;
+        const link = document.createElement('a');
+        link.href = '/track/' + encodeURIComponent(order.tracking_id);
+        link.textContent = 'Open tracking';
+        field('feedback').append(' · ', link);
         book.hidden = true;
         quotedOrder = null;
     } catch (error) {
         field('feedback').textContent = error.message;
     } finally {
         book.disabled = false;
+        book.textContent = 'Confirm shipment';
+        form.inert = false;
     }
 });
+
+scheduleQuote();

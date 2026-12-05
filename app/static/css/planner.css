@@ -7,3 +7,16 @@
 .planner button {margin-top:16px;padding:9px 16px;background:#8be4ce;color:#102430;border-radius:6px;font-weight:650}
 .planner dt {margin-top:10px;color:#b5cbd6}.planner dd {font-size:1.35rem;margin:0}.planner small {display:block;margin-top:20px;color:#c0d2db}
 .planner [hidden] {display:none}
+.planner {background:linear-gradient(135deg,#eefaf3,#e5f2fc);color:#183b3a}
+.planner form,.planner .quote {background:#fff;border-color:#bdd8d0;box-shadow:0 8px 24px #173b3b12}
+.planner label,.planner dt,.planner small {color:#3f5d5b}
+.planner input,.planner select {background:#f5faf8;border-color:#a1bfb5;color:#173d37}
+.planner :focus-visible {outline:3px solid #137966;outline-offset:3px}
+.planner button {cursor:pointer;background:#146b56;color:#fff;transition:transform .15s,background .15s}
+.planner button:hover {background:#125445;transform:translateY(-1px)}
+.planner #swap {background:transparent;color:#146b56;border:1px solid #9fc9bc;padding:3px 10px;margin:2px 0}
+.planner dl {display:grid;grid-template-columns:1fr 1fr;align-items:baseline;gap:8px}
+.planner dd {text-align:right;font-variant-numeric:tabular-nums;animation:quote-in .22s ease-out}
+.planner #feedback {margin-top:12px;color:#17584a}.planner a {text-decoration:underline}
+@keyframes quote-in {from {opacity:.3;transform:translateY(3px)} to {opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.planner * {animation:none;transition:none}}
