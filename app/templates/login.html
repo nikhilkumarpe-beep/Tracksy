@@ -7,13 +7,20 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/static/css/tracksy.css">
-</head>
+<style>
+        body {margin:0;min-height:100vh;display:grid!important;place-items:center;background:radial-gradient(ellipse at 18% 15%,#25544f,#10252d 65%);color:#e5f2ed;font:16px/1.5 system-ui}
+        body>div:first-child {box-sizing:border-box;width:min(94vw,450px);padding:30px;background:#19343c;border:1px solid #45645f;border-radius:18px}
+        body h1{font-size:44px;letter-spacing:-.06em;margin:0}body label{display:block;margin-top:12px}body input{box-sizing:border-box;width:100%;border:1px solid #64837c;border-radius:7px;padding:10px;background:#102930;color:white}
+        body button,.lab-link{cursor:pointer}.lab-link{display:block;text-align:center;border-radius:7px;padding:10px;color:#173333;background:#cef0bb;font-weight:700;margin:16px 0;text-decoration:none}
+        body button {border-radius:7px;padding:8px;color:inherit;background:#284b51;border:1px solid #567074}body button[type=submit]{width:100%;margin-top:16px}body :focus-visible{outline:3px solid #f0c478;outline-offset:2px}
+    </style></head>
 <body class="bg-navy flex items-center justify-center min-h-screen p-4">
 
     <div class="max-w-md w-full bg-slate p-8 rounded-2xl shadow-2xl border border-white/5 fade-in">
         <div class="text-center mb-10">
             <h1 class="text-4xl font-bold text-teal mb-2">Tracksy</h1>
-            <p class="text-text-2">Intelligent Logistics Optimization</p>
+            <p class="text-text-2">Freight planning and shipment tracking</p>
+            <a class="lab-link" href="/static/lab/index.html">Explore the freight decision lab ↗</a>
         </div>
 
         <form id="login-form" class="space-y-6">

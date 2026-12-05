@@ -99,3 +99,11 @@ async def driver_dashboard(request: Request):
 @app.get("/driver/navigation")
 async def driver_navigation(request: Request):
     return templates.TemplateResponse("driver/navigation.html", {"request": request})
+
+
+@app.get("/health/ready", include_in_schema=False)
+async def readiness():
+    from sqlalchemy import text
+    async with engine.connect() as connection:
+        await connection.execute(text("SELECT 1"))
+    return {"status": "ready"}

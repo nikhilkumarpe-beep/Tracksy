@@ -14,6 +14,15 @@ for (const city of Object.keys(hubs)) {
     field('destination').add(new Option(city, city));
 }
 field('destination').value = 'Chennai';
+const scenario = new URLSearchParams(location.search);
+if (Object.hasOwn(hubs, scenario.get('origin')) && Object.hasOwn(hubs, scenario.get('dest')) &&
+    ['air', 'rail', 'road'].includes(scenario.get('mode')) && Number(scenario.get('kg')) > 0 &&
+    Number(scenario.get('kg')) <= 5000) {
+    field('origin').value = scenario.get('origin');
+    field('destination').value = scenario.get('dest');
+    field('mode').value = scenario.get('mode');
+    field('weight').value = scenario.get('kg');
+}
 let quotedOrder;
 let revision = 0;
 function resetQuote() {

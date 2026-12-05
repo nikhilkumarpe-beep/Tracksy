@@ -47,3 +47,24 @@ For the default 500 kg Bengaluru–Chennai shipment, the road estimate is **290.
 - `app/routers/tracking.py` serves public tracking by tracking ID.
 - Run `python -m unittest discover -s tests -v` for isolated API regression tests. They seed a temporary database.
 - Admin, driver and disruption features are demonstration modules. Public deployment requires further work on tracking-event authorization, WebSocket access, database migrations and concurrency.
+
+## Freight decision lab
+
+On the login page or shipment desk, choose **Open decision lab** (or **Explore the freight decision lab**). Pin the default 20% urgent scenario, increase the deadline, and scrub the arrival replay to compare the new plan against the pinned cost and emissions.
+
+For a standalone demo, open `app/static/lab/index.html` directly in a browser. To deploy this demo on a static host, publish **app/static/lab** as the site root with no build command. The self-contained page needs no API credentials, external scripts or database. The operational booking backend stays separate and retains the deployment considerations above.
+
+[Research references and model assumptions](docs/REFERENCES.md)
+
+The included `render.yaml` publishes the lab as a static site on Render. Connect the repository as a Blueprint and review the proposed service before applying. To take a simulated allocation into the local application, sign in as a supplier or administrator, open the lab from the shipment desk, and choose a recommended leg to prefill the booking form. **Export decision** downloads the inputs, alternatives and pinned baseline as JSON.
+
+### Package the complete demo
+
+With Docker installed, run from the repository root:
+
+```sh
+docker build -t tracksy-demo .
+docker run --rm -p 127.0.0.1:8000:8000 -v tracksy-data:/var/lib/tracksy tracksy-demo
+```
+
+Open http://127.0.0.1:8000/login. The volume persists shipments across restarts. The container runs as an unprivileged user and checks database connectivity at `/health/ready`. Use this single-worker image for a private demonstration. For an externally accessible demo of the full backend, place it behind authenticated ingress and TLS. The bundled accounts, sample scheduler and SQLite database are for demonstration workloads.

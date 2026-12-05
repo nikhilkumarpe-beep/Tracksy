@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#142e35"><title>Tracksy · Freight decision lab</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f0f2e9;color:#182e32;font:16px/1.5 system-ui,sans-serif}main,nav{max-width:1160px;margin:auto;padding:0 clamp(16px,4vw,54px)}nav{display:flex;align-items:center;justify-content:space-between;height:72px}nav strong{font-size:25px;letter-spacing:-1.8px}nav small{letter-spacing:.1em;text-transform:uppercase;color:#466266}.hero{background:#17353c;color:white;padding:30px clamp(18px,4vw,46px);border-radius:22px;position:relative;overflow:hidden}.hero:after{content:"";position:absolute;right:-95px;top:-150px;width:340px;height:340px;border:36px double #31565a;border-radius:50%;pointer-events:none}.hero>*{position:relative;z-index:1}h1{font-size:clamp(36px,6vw,72px);line-height:1;letter-spacing:-.065em;margin:8px 0 15px}.hero p{max-width:590px;color:#d4e4dc}.grid{display:grid;grid-template-columns:minmax(250px,.75fr) minmax(0,1.55fr);gap:18px;margin:18px 0}.panel{background:#fff;border:1px solid #ced7cc;border-radius:16px;padding:clamp(14px,2.3vw,27px)}h2{font-size:22px;margin:0 0 16px;letter-spacing:-.04em}h3{margin:0 0 5px}label{display:block;font-weight:650;margin:13px 0}output{float:right;font-variant-numeric:tabular-nums;color:#15674e}input,select,button{font:inherit}input[type=range],select{width:100%;accent-color:#207258}select{padding:8px;border:1px solid #aabbb1;border-radius:7px;background:white;color:inherit}button{cursor:pointer;background:#edf4ea;color:#174e42;border:1px solid #aabfb0;padding:8px 13px;border-radius:8px;font-weight:600}button:hover{background:#d1e6d4}:focus-visible{outline:3px solid #b56d21;outline-offset:3px}.quote{background:#def0d1;padding:16px 19px;border-radius:11px;margin-bottom:16px}.quote p{margin:.3em 0}.controls{display:flex;flex-wrap:wrap;gap:8px}.result{overflow:auto}table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:8px 5px;text-align:right;border-bottom:1px solid #dde4dc;white-space:nowrap}th:first-child,td:first-child{text-align:left}tr.chosen{background:#eff8ea}.timeline{margin-top:18px}.track{height:9px;background:#e6ebe4;border-radius:12px;overflow:hidden;margin:3px 0 12px}.bar{height:100%;background:#25735a;transition:width .15s}.lane{display:flex;justify-content:space-between;gap:8px;font-size:14px}#handoff a{margin-top:12px;color:#145843;font-weight:650}.note,details{font-size:14px;color:#445e5a}details{padding:16px 0 32px}summary{cursor:pointer;font-weight:bold}#difference{font-weight:600}.lane small{color:#45645c}
+@media(max-width:740px){.grid{grid-template-columns:1fr}nav{height:54px}.hero:after{opacity:.45}.panel{padding:15px}th,td{padding:7px 3px;font-size:12px}}@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head>
+<body><nav><strong>Tracksy</strong><small>Freight decision lab</small></nav><main>
+<div class="hero"><h1>Split the shipment.</h1><p>How much freight really needs to fly? Set an urgent delivery target, disrupt the rail leg, and compare the cost of keeping your promise.</p></div>
+<div class="grid"><section class="panel"><h2>Scenario controls</h2>
+<label>Trade lane<select id="lane"><option value="0">Bengaluru → Delhi</option><option value="1">Mumbai → Chennai</option><option value="2">Hyderabad → Kolkata</option></select></label>
+<label>Cargo weight <output for="weight" id="w"></output><input id="weight" type="range" min="100" max="5000" step="100" value="1000"></label>
+<label>Urgent share <output for="share" id="s"></output><input id="share" type="range" min="0" max="100" step="5" value="20"></label>
+<label>Urgent deadline <output for="deadline" id="d"></output><input id="deadline" type="range" min="4" max="72" value="16"></label>
+<label>Rail disruption <output for="delay" id="r"></output><input id="delay" type="range" min="0" max="48" value="0"></label>
+<div class="controls"><button id="pin">Pin baseline</button><button id="reset">Reset</button><button id="export">Export decision</button></div><p id="difference" class="note" aria-live="polite"></p>
+</section><section class="panel"><h2>Dispatch decision</h2><div class="quote" aria-live="polite"><h3 id="winner"></h3><p id="reason"></p></div>
+<div class="result"><table><thead><tr><th>Strategy</th><th>Cost · USD</th><th>kg CO₂</th><th>On time¹</th></tr></thead><tbody id="rows"></tbody></table></div>
+<div class="timeline"><h2>Arrival replay</h2><label>Hours after dispatch <output for="clock" id="clockValue"></output><input id="clock" type="range" min="0" max="72" value="8"></label><div id="tracks"></div><div id="handoff" class="controls"></div></div>
+</section></div>
+<details><summary>Model, constraints and assumptions</summary><p>¹ Cargo available at the destination by the urgent deadline. The decision picks the least expensive displayed strategy that delivers at least the urgent share by that time. Ties use lower emissions. At 0% urgency any arrival qualifies. With no qualifying plan, replay shows the fastest full-load option.</p><p>Distances are great-circle approximations between city centres. Costs use illustrative Tracksy tariffs in USD. Travel time uses 65 km/h by road, 120 by rail and 850 by air, plus handling allowances of 2, 6 and 4 hours respectively. Each nonempty leg incurs its own fixed charge. Rail disruption adds time only. Replay shows modeled progress through travel and handling, not vehicle telemetry. This simulation does not reserve capacity or create an order.</p></details>
+</main><script>
+const lanes = [[12.9716,77.5946,28.7041,77.1025],[19.076,72.8777,13.0827,80.2707],[17.385,78.4867,22.5726,88.3639]];
+const modes = {
+    Road:{speed:65,rate:.0012,fixed:.0008,carbon:.096,handling:2},
+    Rail:{speed:120,rate:.0006,fixed:.0003,carbon:.028,handling:6},
+    Air:{speed:850,rate:.008,fixed:.003,carbon:.602,handling:4}
+};
+const el = id => document.getElementById(id);
+const number = id => Number(el(id).value);
+const money = n => n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+let baseline, replay = [], currentDecision;
+function distance(coords) {
+    const [a,b,c,d] = coords.map(x => x * Math.PI / 180);
+    const h = Math.sin((c-a)/2)**2 + Math.cos(a)*Math.cos(c)*Math.sin((d-b)/2)**2;
+    return 12742 * Math.asin(Math.sqrt(h));
+}
+function leg(mode, kg, km) {
+    const m = modes[mode];
+    return {mode,kg,hours:km/m.speed+m.handling+(mode==='Rail'?number('delay'):0),
+        cost:km*(m.rate*kg+m.fixed),carbon:km*kg*m.carbon/1000};
+}
+function strategy(name, legs) {
+    const sum = key => legs.reduce((n,l)=>n+l[key],0);
+    return {name,legs,cost:sum('cost'),carbon:sum('carbon'),onTime:legs.reduce((n,l)=>n+(l.hours<=number('deadline')?l.kg:0),0)};
+}
+function replayAtClock() {
+    el('clockValue').value = number('clock')+' h';
+    el('tracks').replaceChildren(...replay.map(l => {
+        const box=document.createElement('div'), label=document.createElement('div');
+        label.className='lane';
+        label.textContent=l.mode+' · '+l.kg+' kg';
+        const eta=document.createElement('small');
+        eta.textContent=(number('clock')>=l.hours?'Arrived':'Due')+' · '+l.hours.toFixed(1)+' h';
+        label.append(eta);
+        const track=document.createElement('div'), bar=document.createElement('div');
+        track.className='track';bar.className='bar';
+        bar.style.width=Math.min(100,100*number('clock')/l.hours)+'%';
+        track.append(bar);box.append(label,track);return box;
+    }));
+}
+function render() {
+    const kg=number('weight'), urgent=Math.round(kg*number('share')/100), km=distance(lanes[number('lane')]);
+    el('w').value=kg+' kg';el('s').value=number('share')+'%';el('d').value=number('deadline')+' h';el('r').value=number('delay')+' h';
+    const plans=Object.keys(modes).map(mode=>strategy('All '+mode.toLowerCase(),[leg(mode,kg,km)]));
+    if(urgent>0 && urgent<kg) plans.push(strategy('Air + rail',[leg('Air',urgent,km),leg('Rail',kg-urgent,km)]));
+    const winner=plans.filter(p=>p.onTime>=urgent).sort((a,b)=>a.cost-b.cost || a.carbon-b.carbon)[0];
+    const earliest = Math.min(...plans.map(plan => {
+        let arrived = 0;
+        for (const part of [...plan.legs].sort((a,b) => a.hours-b.hours)) {
+            arrived += part.kg;
+            if (arrived >= urgent) return part.hours;
+        }
+        return Infinity;
+    }));
+    el('winner').textContent=winner?winner.name:'Deadline out of reach';
+    el('reason').textContent=winner?'Lowest modeled cost meeting the '+urgent+' kg target. '+winner.legs.map(l=>l.kg+' kg by '+l.mode.toLowerCase()).join(' + ')+'.':'Earliest modeled arrival for the urgent cargo is '+earliest.toFixed(1)+' hours. Try a deadline of '+Math.ceil(earliest)+' hours.';
+    el('rows').replaceChildren(...plans.map(p=>{
+        const row=document.createElement('tr');if(p===winner) row.className='chosen';
+        for(const v of [p.name,money(p.cost),p.carbon.toFixed(1),Math.round(p.onTime/kg*100)+'%']){
+            const cell=document.createElement('td');cell.textContent=v;row.append(cell);
+        }
+        return row;
+    }));
+    replay=(winner || plans[2]).legs;
+    el('clock').max=Math.ceil(Math.max(...replay.map(l=>l.hours)));
+    replayAtClock();
+    el('pin').disabled=!winner;
+    el('difference').textContent=baseline&&winner?'Against pinned '+baseline.name+': '+(winner.cost>=baseline.cost?'+':'−')+'$'+money(Math.abs(winner.cost-baseline.cost))+' and '+(winner.carbon-baseline.carbon).toFixed(1)+' kg CO₂.':'';
+    const laneLabel=el('lane').selectedOptions[0].textContent;
+    currentDecision={lane:laneLabel,weight_kg:kg,urgent_kg:urgent,deadline_hours:number('deadline'),rail_delay_hours:number('delay'),
+        recommended:winner?.name ?? null,scenarios:plans,baseline,model:'Tracksy illustrative freight estimates'};
+    el('handoff').replaceChildren();
+    if(winner && location.pathname.endsWith('/static/lab/index.html') && ['admin','supplier'].includes(localStorage.getItem('tracksy_role'))) {
+        const [origin,dest]=laneLabel.split(' → ');
+        for(const part of winner.legs) {
+            const a=document.createElement('a');
+            a.textContent='Plan '+part.kg+' kg by '+part.mode.toLowerCase()+' ↗';
+            a.href='/supplier/new-order?'+new URLSearchParams({origin,dest,mode:part.mode.toLowerCase(),kg:part.kg});
+            el('handoff').append(a);
+        }
+    }
+    return winner;
+}
+for(const id of ['lane','weight','share','deadline','delay']) el(id).addEventListener('input',render);
+el('clock').addEventListener('input',replayAtClock);
+el('pin').onclick=()=>{baseline=render();render();};
+el('export').onclick=()=>{
+    const blob=new Blob([JSON.stringify(currentDecision,null,2)],{type:'application/json'});
+    const link=document.createElement('a');
+    link.href=URL.createObjectURL(blob);link.download='tracksy-decision.json';link.click();
+    setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+};
+el('reset').onclick=()=>{for(const [key,value] of Object.entries({lane:0,weight:1000,share:20,deadline:16,delay:0,clock:8}))el(key).value=value;baseline=null;render();};
+render();
+</script></body></html>
