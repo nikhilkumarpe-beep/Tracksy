@@ -10,6 +10,8 @@ router = APIRouter()
 
 @router.post("/register", response_model=UserOut)
 async def register(user_in: UserCreate, db: AsyncSession = Depends(get_db)):
+    if user_in.role == UserRole.ADMIN:
+        raise HTTPException(status_code=403, detail="Administrator accounts require provisioning")
     result = await db.execute(select(User).where(User.email == user_in.email))
     if result.scalars().first():
         raise HTTPException(status_code=400, detail="Email already registered")

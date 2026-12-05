@@ -1,0 +1,76 @@
+const hubs = {
+    Bengaluru: [12.9716, 77.5946], Chennai: [13.0827, 80.2707],
+    Mumbai: [19.0760, 72.8777], Delhi: [28.7041, 77.1025],
+    Hyderabad: [17.3850, 78.4867], Kolkata: [22.5726, 88.3639],
+    London: [51.5074, -0.1278], 'New York': [40.7128, -74.0060],
+    Hamburg: [53.5511, 9.9937], Tokyo: [35.6762, 139.6503]
+};
+const countries = {London: 'United Kingdom', 'New York': 'United States', Hamburg: 'Germany', Tokyo: 'Japan'};
+const field = id => document.getElementById(id);
+const form = field('order-form');
+const book = field('book');
+for (const city of Object.keys(hubs)) {
+    field('origin').add(new Option(city, city));
+    field('destination').add(new Option(city, city));
+}
+field('destination').value = 'Chennai';
+let quotedOrder;
+let revision = 0;
+function resetQuote() {
+    revision++;
+    quotedOrder = null;
+    book.hidden = true;
+    field('metrics').replaceChildren();
+    field('feedback').textContent = '';
+    field('summary').textContent = 'Calculate a quote for these shipment details.';
+}
+form.addEventListener('input', resetQuote);
+form.addEventListener('submit', async event => {
+    event.preventDefault();
+    resetQuote();
+    const request = revision;
+    const origin = field('origin').value;
+    const dest = field('destination').value;
+    if (origin === dest) {
+        field('feedback').textContent = 'Choose two different hubs.';
+        return;
+    }
+    const payload = {
+        origin_city: origin, origin_country: countries[origin] || 'India', origin_address: origin + ' hub',
+        origin_lat: hubs[origin][0], origin_lon: hubs[origin][1],
+        dest_city: dest, dest_country: countries[dest] || 'India', dest_address: dest + ' hub',
+        dest_lat: hubs[dest][0], dest_lon: hubs[dest][1],
+        weight_kg: field('weight').valueAsNumber, volume_m3: field('volume').valueAsNumber,
+        goods_type: field('goods').value.trim(), transport_mode: field('mode').value
+    };
+    try {
+        const q = await Tracksy.fetch('/orders/quote', {method:'POST', body:JSON.stringify(payload)});
+        if (request !== revision) return;
+        field('summary').textContent = origin + ' → ' + dest + ' · ' + q.mode;
+        for (const [label, value] of Object.entries({'Distance': q.distance_km+' km', 'Estimated cost': '$'+q.cost_usd.toFixed(2), 'Transit time': q.estimated_hours+' hours', 'Emissions': q.carbon_kg+' kg CO₂'})) {
+            const term = document.createElement('dt');
+            const amount = document.createElement('dd');
+            term.textContent = label;
+            amount.textContent = value;
+            field('metrics').append(term, amount);
+        }
+        quotedOrder = payload;
+        book.hidden = false;
+    } catch (error) {
+        if (request === revision) field('feedback').textContent = error.message;
+    }
+});
+book.addEventListener('click', async () => {
+    if (!quotedOrder || book.disabled) return;
+    book.disabled = true;
+    try {
+        const order = await Tracksy.fetch('/orders/', {method:'POST', body:JSON.stringify(quotedOrder)});
+        field('feedback').textContent = 'Shipment booked. Tracking ID: ' + order.tracking_id;
+        book.hidden = true;
+        quotedOrder = null;
+    } catch (error) {
+        field('feedback').textContent = error.message;
+    } finally {
+        book.disabled = false;
+    }
+});

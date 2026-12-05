@@ -1,0 +1,50 @@
+"""Run with python -m unittest discover -s tests (uses a temporary database)."""
+import asyncio
+import os
+import tempfile
+import unittest
+from pathlib import Path
+
+from fastapi.testclient import TestClient
+
+database = tempfile.TemporaryDirectory()
+os.environ["DATABASE_URL"] = f"sqlite+aiosqlite:///{Path(database.name) / 'demo.db'}"
+
+from app.main import app
+from app.seed import seed_data
+
+
+class ShipmentBooking(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        asyncio.run(seed_data())
+        cls.client = TestClient(app)
+        cls.client.__enter__()
+        cls.addClassCleanup(cls.client.__exit__, None, None, None)
+        login = cls.client.post("/api/auth/login", json={"email": "supplier@demo.com", "password": "tracksy2024"})
+        cls.headers = {"Authorization": "Bearer " + login.json()["access_token"]}
+        cls.shipment = dict(origin_city="Bengaluru", origin_address="Warehouse", origin_country="India",
+                            origin_lat=12.9716, origin_lon=77.5946, dest_city="Chennai", dest_country="India",
+                            dest_address="Depot", dest_lat=13.0827, dest_lon=80.2707, goods_type="Electronics",
+                            weight_kg=500, volume_m3=1.5, transport_mode="road")
+
+    def test_quote_matches_booking_and_tracking(self):
+        quote = self.client.post("/api/orders/quote", json=self.shipment, headers=self.headers)
+        self.assertEqual(quote.status_code, 200)
+        booking = self.client.post("/api/orders/", json=self.shipment, headers=self.headers)
+        self.assertEqual(booking.status_code, 200)
+        order = booking.json()
+        for key in ("distance_km", "cost_usd", "carbon_kg"):
+            self.assertEqual(order[key], quote.json()[key])
+        self.assertAlmostEqual(order["distance_km"], 290, delta=2)
+        tracking = self.client.get("/api/tracking/public/" + order["tracking_id"])
+        self.assertEqual(tracking.json()["dest"]["city"], "Chennai")
+        self.assertEqual(tracking.json()["mode"], "road")
+
+    def test_input_bounds(self):
+        for change in ({"weight_kg": 0}, {"dest_lon": 181}, {"volume_m3": -1}):
+            result = self.client.post("/api/orders/quote", json=self.shipment | change, headers=self.headers)
+            self.assertEqual(result.status_code, 422)
+
+    def test_order_detail_requires_login(self):
+        self.assertEqual(self.client.get("/api/orders/1").status_code, 401)

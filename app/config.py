@@ -1,11 +1,11 @@
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from pydantic import Field
-import os
+import secrets
 
 class Settings(BaseSettings):
     PROJECT_NAME: str = "Tracksy"
     API_V1_STR: str = "/api"
-    SECRET_KEY: str = Field(default="tracksy-dev-secret-change-in-prod")
+    SECRET_KEY: str = Field(default_factory=lambda: secrets.token_urlsafe(48))
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24 * 7  # 1 week
 

@@ -72,7 +72,12 @@ class OrderBase(BaseModel):
     special_instructions: Optional[str] = None
 
 class OrderCreate(OrderBase):
-    pass
+    weight_kg: float = Field(gt=0, allow_inf_nan=False)
+    volume_m3: float = Field(gt=0, allow_inf_nan=False)
+    origin_lat: float = Field(ge=-90, le=90)
+    dest_lat: float = Field(ge=-90, le=90)
+    origin_lon: float = Field(ge=-180, le=180)
+    dest_lon: float = Field(ge=-180, le=180)
 
 class OrderOut(OrderBase):
     id: int

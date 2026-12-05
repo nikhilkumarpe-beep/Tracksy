@@ -1,0 +1,9 @@
+.planner {max-width:900px;margin:auto;padding:24px;color:#e9eff5;background:#112330;border-radius:18px;font:16px/1.5 system-ui}
+.planner h1 {font-size:2rem;font-weight:700}.planner h2 {font-size:1.2rem;font-weight:650;margin-bottom:16px}
+.planner-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:20px;margin-top:24px}
+.planner form,.planner .quote {padding:22px;border:1px solid #426070;border-radius:12px;background:#193140}
+.planner label {display:block;margin:8px 0;color:#c6d7df}
+.planner input,.planner select {display:block;width:100%;box-sizing:border-box;padding:7px;color:#fff;background:#102430;border:1px solid #66808e;border-radius:5px}
+.planner button {margin-top:16px;padding:9px 16px;background:#8be4ce;color:#102430;border-radius:6px;font-weight:650}
+.planner dt {margin-top:10px;color:#b5cbd6}.planner dd {font-size:1.35rem;margin:0}.planner small {display:block;margin-top:20px;color:#c0d2db}
+.planner [hidden] {display:none}

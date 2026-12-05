@@ -51,6 +51,13 @@ class RouteOptimizer:
         routes.sort(key=lambda x: x['combined_score'])
         return routes[:3]
 
+    def quote(self, order):
+        """Price the selected mode using the same model for preview and booking."""
+        distance = self._haversine(order.origin_lat, order.origin_lon, order.dest_lat, order.dest_lon)
+        if order.transport_mode == TransportMode.MULTIMODAL:
+            return self._calculate_multimodal_route(None, None, distance, order.weight_kg, 0.5)
+        return self._calculate_route_metrics(order.transport_mode, distance, order.weight_kg, 0.5)
+
     def _calculate_route_metrics(self, mode: TransportMode, distance: float, weight_kg: float, slider: float) -> Dict[str, Any]:
         cfg = self.COST_MODEL.get(mode, self.COST_MODEL[TransportMode.ROAD])
         
