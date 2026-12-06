@@ -45,8 +45,13 @@ For the default 500 kg Bengaluru–Chennai shipment, the road estimate is **290.
 - `app/templates/supplier/new_order.html` and `app/static/js/planner.js` implement the supplier workflow.
 - `app/services/route_optimizer.py` calculates estimates. `app/routers/orders.py` handles validation, role-scoped queries and persistence.
 - `app/routers/tracking.py` serves public tracking by tracking ID.
-- Run `python -m unittest discover -s tests -v` for isolated API regression tests. They seed a temporary database.
 - Admin, driver and disruption features are demonstration modules. Public deployment requires further work on tracking-event authorization, WebSocket access, database migrations and concurrency.
+
+## Verify a local setup
+
+From the repository root, run `python -m unittest discover -s tests -v`. The suite seeds a temporary SQLite database and checks that a quote matches the saved booking, invalid cargo inputs are rejected, order details require login, customer deliveries open, an unknown tracking ID returns 404, and the database responds to the readiness check.
+
+With Tracksy running, open `http://127.0.0.1:8000/health/ready` to check the running server and its database. A successful response is `{"status":"ready"}`. Use the port printed by the launcher if you changed it.
 
 ## Freight decision lab
 
