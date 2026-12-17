@@ -73,3 +73,7 @@ docker run --rm -p 127.0.0.1:8000:8000 -v tracksy-data:/var/lib/tracksy tracksy-
 ```
 
 Open http://127.0.0.1:8000/login. The volume persists shipments across restarts. The container runs as an unprivileged user and checks database connectivity at `/health/ready`. Use this single-worker image for a private demonstration. For an externally accessible demo of the full backend, place it behind authenticated ingress and TLS. The bundled accounts, sample scheduler and SQLite database are for demonstration workloads.
+
+### Compare before booking
+
+After a successful quote, choose **Compare all modes**. Rank returned estimates by cost, duration or emissions. Selecting another mode refreshes the quote before confirmation. Editing shipment details clears the comparison. The estimates do not verify carrier availability. Run `python tests/check_comparison.py` with Playwright and Chromium to exercise the planner with simulated API responses.

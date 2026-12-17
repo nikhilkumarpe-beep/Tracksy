@@ -17,6 +17,8 @@
 <button type="submit">Calculate quote</button></form>
 <section class="quote" aria-live="polite"><h2>Shipment estimate</h2><p id="summary">Choose your hubs and calculate a quote.</p>
 <dl id="metrics"></dl><small>Estimates use straight-line distance and illustrative freight rates. Mode availability and carrier schedules require independent confirmation. Duration excludes handling and delays.</small>
+<button id="compare" type="button" hidden>Compare all modes</button>
+<div id="alternatives" aria-live="polite"></div>
 <button id="book" hidden>Confirm shipment</button><p id="feedback" role="status"></p></section></div></section>
 {% endblock %}
 {% block scripts %}<script src="/static/js/planner.js"></script>{% endblock %}

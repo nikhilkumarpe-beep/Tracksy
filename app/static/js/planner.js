@@ -29,6 +29,8 @@ function resetQuote() {
     revision++;
     quotedOrder = null;
     book.hidden = true;
+    field('compare').hidden = true;
+    field('alternatives').replaceChildren();
     field('metrics').replaceChildren();
     field('feedback').textContent = '';
     field('summary').textContent = 'Calculate a quote for these shipment details.';
@@ -79,6 +81,8 @@ form.addEventListener('submit', async event => {
         }
         quotedOrder = payload;
         book.hidden = false;
+        field('compare').hidden = false;
+        field('compare').disabled = false;
     } catch (error) {
         if (request === revision) {
             field('summary').textContent = 'Estimate unavailable';
@@ -86,8 +90,68 @@ form.addEventListener('submit', async event => {
         }
     }
 });
+const compare = field('compare');
+const alternatives = field('alternatives');
+compare.addEventListener('click', async () => {
+    if (!quotedOrder || book.disabled) return;
+    const request = revision;
+    const snapshot = quotedOrder;
+    compare.disabled = true;
+    alternatives.textContent = 'Comparing estimates…';
+    const modes = [...field('mode').options];
+    const results = await Promise.allSettled(modes.map(option =>
+        Tracksy.fetch('/orders/quote', {
+            method: 'POST',
+            body: JSON.stringify({...snapshot, transport_mode: option.value})
+        })
+    ));
+    if (request !== revision) return;
+    compare.disabled = false;
+    const rows = results.flatMap((result, i) => result.status === 'fulfilled'
+        ? [{...result.value, option: modes[i]}] : []);
+    alternatives.replaceChildren();
+    if (!rows.length) {
+        alternatives.textContent = 'No estimates available. Try again.';
+        return;
+    }
+    const sort = document.createElement('select');
+    const label = document.createElement('label');
+    label.textContent = 'Rank estimates by';
+    label.append(sort);
+    for (const [key, title] of Object.entries({
+        cost_usd: 'Lowest price', estimated_hours: 'Fastest arrival', carbon_kg: 'Lowest emissions'
+    })) sort.add(new Option(title, key));
+    const list = document.createElement('ol');
+    function render() {
+        list.replaceChildren();
+        rows.sort((a, b) => a[sort.value] - b[sort.value]);
+        for (const row of rows) {
+            const item = document.createElement('li');
+            const use = document.createElement('button');
+            use.type = 'button';
+            use.textContent = row.option.text + (row.option.selected ? ' · Selected' : ' · Use estimate');
+            use.disabled = row.option.selected;
+            use.onclick = () => {
+                if (request !== revision || book.disabled) return;
+                field('mode').value = row.option.value;
+                form.requestSubmit();
+            };
+            item.append('$' + row.cost_usd.toFixed(2) + ' · ' + row.estimated_hours +
+                ' h · ' + row.carbon_kg + ' kg CO₂', use);
+            list.append(item);
+        }
+    }
+    sort.onchange = render;
+    alternatives.append(label, list);
+    if (rows.length < modes.length) alternatives.append('Some modes are unavailable. Retry comparison.');
+    render();
+});
+
 book.addEventListener('click', async () => {
     if (!quotedOrder || book.disabled) return;
+    revision++;
+    alternatives.replaceChildren();
+    compare.hidden = true;
     book.disabled = true;
     form.inert = true;
     book.textContent = 'Booking…';
@@ -102,6 +166,7 @@ book.addEventListener('click', async () => {
         book.hidden = true;
         quotedOrder = null;
     } catch (error) {
+        compare.hidden = compare.disabled = false;
         field('feedback').textContent = error.message;
     } finally {
         book.disabled = false;
