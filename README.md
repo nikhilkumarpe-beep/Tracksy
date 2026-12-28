@@ -77,3 +77,5 @@ Open http://127.0.0.1:8000/login. The volume persists shipments across restarts.
 ### Compare before booking
 
 After a successful quote, choose **Compare all modes**. Rank returned estimates by cost, duration or emissions. Selecting another mode refreshes the quote before confirmation. Editing shipment details clears the comparison. The estimates do not verify carrier availability. Run `python tests/check_comparison.py` with Playwright and Chromium to exercise the planner with simulated API responses.
+
+Set any combination of budget, maximum transit hours and CO₂ limits. Exact matches count. If the selected mode falls outside the results, choose a matching estimate or clear the limits before booking. Limits apply to this comparison only. Selecting a mode requests a fresh quote and closes the comparison, so review the updated estimate before confirming.

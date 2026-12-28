@@ -29,6 +29,7 @@ function resetQuote() {
     revision++;
     quotedOrder = null;
     book.hidden = true;
+    book.disabled = false;
     field('compare').hidden = true;
     field('alternatives').replaceChildren();
     field('metrics').replaceChildren();
@@ -93,7 +94,8 @@ form.addEventListener('submit', async event => {
 const compare = field('compare');
 const alternatives = field('alternatives');
 compare.addEventListener('click', async () => {
-    if (!quotedOrder || book.disabled) return;
+    if (!quotedOrder || form.inert) return;
+    book.disabled = true;
     const request = revision;
     const snapshot = quotedOrder;
     compare.disabled = true;
@@ -107,6 +109,7 @@ compare.addEventListener('click', async () => {
     ));
     if (request !== revision) return;
     compare.disabled = false;
+    book.disabled = false;
     const rows = results.flatMap((result, i) => result.status === 'fulfilled'
         ? [{...result.value, option: modes[i]}] : []);
     alternatives.replaceChildren();
@@ -121,18 +124,59 @@ compare.addEventListener('click', async () => {
     for (const [key, title] of Object.entries({
         cost_usd: 'Lowest price', estimated_hours: 'Fastest arrival', carbon_kg: 'Lowest emissions'
     })) sort.add(new Option(title, key));
+    const limits = document.createElement('fieldset');
+    const legend = document.createElement('legend');
+    legend.textContent = 'Comparison limits (optional)';
+    limits.append(legend);
+    const filters = Object.entries({
+        cost_usd: 'Budget ($)', estimated_hours: 'Max hours', carbon_kg: 'Max kg CO₂'
+    }).map(([key, title]) => {
+        const wrapper = document.createElement('label');
+        wrapper.textContent = title;
+        const input = document.createElement('input');
+        input.type = 'number';
+        input.min = '0';
+        input.step = 'any';
+        input.placeholder = 'Any';
+        input.oninput = render;
+        wrapper.append(input);
+        limits.append(wrapper);
+        return {key, input};
+    });
+    const clear = document.createElement('button');
+    clear.type = 'button';
+    clear.textContent = 'Clear limits';
+    clear.onclick = () => {
+        for (const {input} of filters) input.value = '';
+        render();
+    };
+    limits.append(clear);
+    const report = document.createElement('p');
     const list = document.createElement('ol');
     function render() {
         list.replaceChildren();
-        rows.sort((a, b) => a[sort.value] - b[sort.value]);
-        for (const row of rows) {
+        const valid = filters.every(({input}) => input.validity.valid);
+        const matches = rows.filter(row => filters.every(({key, input}) =>
+            input.value === '' || row[key] <= input.valueAsNumber));
+        const selected = matches.some(row => row.option.selected);
+        book.disabled = !valid || !selected;
+        if (!valid) {
+            report.textContent = 'Enter zero or a positive number for each limit.';
+            return;
+        }
+        report.textContent = matches.length
+            ? matches.length + ' of ' + rows.length + ' estimates match.'
+            : 'No estimates match. Increase or clear a limit.';
+        if (!selected && matches.length) report.textContent += ' Choose a matching mode to book.';
+        matches.sort((a, b) => a[sort.value] - b[sort.value]);
+        for (const row of matches) {
             const item = document.createElement('li');
             const use = document.createElement('button');
             use.type = 'button';
             use.textContent = row.option.text + (row.option.selected ? ' · Selected' : ' · Use estimate');
             use.disabled = row.option.selected;
             use.onclick = () => {
-                if (request !== revision || book.disabled) return;
+                if (request !== revision) return;
                 field('mode').value = row.option.value;
                 form.requestSubmit();
             };
@@ -142,7 +186,7 @@ compare.addEventListener('click', async () => {
         }
     }
     sort.onchange = render;
-    alternatives.append(label, list);
+    alternatives.append(label, limits, report, list);
     if (rows.length < modes.length) alternatives.append('Some modes are unavailable. Retry comparison.');
     render();
 });

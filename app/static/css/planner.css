@@ -20,3 +20,10 @@
 .planner #feedback {margin-top:12px;color:#17584a}.planner a {text-decoration:underline}
 @keyframes quote-in {from {opacity:.3;transform:translateY(3px)} to {opacity:1;transform:translateY(0)}}
 @media(prefers-reduced-motion:reduce){.planner * {animation:none;transition:none}}
+#alternatives fieldset{min-width:0;margin:16px 0 0;padding:12px;border:1px solid #bdd8d0;border-radius:10px;background:#f5faf8}
+#alternatives legend{font-weight:650}
+#alternatives fieldset input{background:white}
+#alternatives ol{padding-left:1.5em}
+#alternatives li{padding:10px 0;border-top:1px solid #bdd8d0}
+#alternatives button{display:block;margin-top:6px}
+.planner button:disabled{cursor:default;opacity:.55;transform:none}
