@@ -22,9 +22,18 @@ jobs:
         run: |
           docker build -t tracksy:ci .
           export SECRET_KEY=$(openssl rand -hex 32)
-          docker run -d --name tracksy -e SECRET_KEY -p 127.0.0.1:8000:8000 tracksy:ci
+          docker run -d --health-interval=2s --name tracksy -e SECRET_KEY -p 127.0.0.1:8000:8000 tracksy:ci
           trap 'docker logs tracksy; docker rm -fv tracksy' EXIT
-          curl -fsS --retry 12 --retry-delay 2 --retry-connrefused http://127.0.0.1:8000/health/ready
+          for attempt in {1..30}; do
+            state=$(docker inspect -f '{{.State.Status}}/{{.State.Health.Status}}' tracksy)
+            case "$state" in
+              running/healthy) break ;;
+              running/starting) sleep 2 ;;
+              *) echo "Unexpected state $state"; exit 1 ;;
+            esac
+          done
+          test "$state" = running/healthy
+          curl -fsS --max-time 5 http://127.0.0.1:8000/health/ready
           curl -fsS http://127.0.0.1:8000/login > /tmp/login.html
           grep -q 'login-form' /tmp/login.html
           if grep -q 'Demo Roles' /tmp/login.html; then exit 1; fi
