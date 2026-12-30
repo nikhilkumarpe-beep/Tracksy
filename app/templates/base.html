@@ -62,15 +62,11 @@
             </div>
             
             <div class="flex items-center gap-6">
-                <!-- Disruption Status Dot -->
-                <div class="flex items-center gap-2 text-xs text-text-2">
-                    <span id="ws-status-dot" class="w-2 h-2 rounded-full bg-danger"></span>
-                    Live
-                </div>
-                
+                {% if request.url.path == "/admin/dashboard" %}
                 <button onclick="SimulationEngine.toggle()" id="btn-simulation" class="text-xs px-3 py-1 rounded-full border border-teal text-teal hover:bg-teal/10 transition">
-                    Demo Mode: OFF
+                    Live positions off
                 </button>
+                {% endif %}
 
                 <div class="flex items-center gap-3 border-l border-white/10 pl-6">
                     <div class="text-right">
@@ -96,7 +92,6 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="/static/js/core.js"></script>
     <script src="/static/js/map.js"></script>
-    <script src="/static/js/websocket.js"></script>
     <script src="/static/js/simulation.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', async () => {
@@ -117,8 +112,6 @@
                     document.getElementById('user-name').innerText = me.full_name;
                 } catch (e) {}
 
-                // Connect WS
-                wsClient.connect(role);
             }
         });
     </script>

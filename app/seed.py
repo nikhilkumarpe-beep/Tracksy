@@ -31,6 +31,9 @@ HUBS = {
 }
 
 async def seed_data():
+    from app.config import settings
+    if not settings.TRACKSY_DEMO:
+        raise RuntimeError("Seeding requires TRACKSY_DEMO=true")
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
 

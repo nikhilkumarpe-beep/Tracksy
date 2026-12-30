@@ -45,7 +45,7 @@ For the default 500 kg Bengaluru–Chennai shipment, the road estimate is **290.
 - `app/templates/supplier/new_order.html` and `app/static/js/planner.js` implement the supplier workflow.
 - `app/services/route_optimizer.py` calculates estimates. `app/routers/orders.py` handles validation, role-scoped queries and persistence.
 - `app/routers/tracking.py` serves public tracking by tracking ID.
-- Admin, driver and disruption features are demonstration modules. Public deployment requires further work on tracking-event authorization, WebSocket access, database migrations and concurrency.
+- Admin, driver and disruption features are demonstration modules. Tracking updates require an active driver assigned to the shipment. Fleet data, alerts, simulation and analytics require an administrator. Public deployment still requires a migration plan, load testing and a review of customer data access.
 
 ## Verify a local setup
 
@@ -63,13 +63,28 @@ For a standalone demo, open `app/static/lab/index.html` directly in a browser. T
 
 The included `render.yaml` publishes the lab as a static site on Render. Connect the repository as a Blueprint and review the proposed service before applying. To take a simulated allocation into the local application, sign in as a supplier or administrator, open the lab from the shipment desk, and choose a recommended leg to prefill the booking form. **Export decision** downloads the inputs, alternatives and pinned baseline as JSON.
 
+### Start a clean server
+
+Direct Uvicorn and Docker startup use a clean database by default. The local launcher explicitly enables the demo. Keep the two databases separate. If an existing container was running a demo, use the demo command below with its existing volume. Never remove that volume just to get past a startup check.
+
+For a private staging instance, supply a persistent random `SECRET_KEY` through your secret manager. Generate it once with `python -c "import secrets; print(secrets.token_urlsafe(48))"`. With that variable exported in your shell, run
+
+```sh
+docker build -t tracksy .
+docker run --rm -e SECRET_KEY -p 127.0.0.1:8000:8000 -v tracksy-staging:/var/lib/tracksy tracksy
+```
+
+Check `/health/ready` for HTTP 200 and confirm that `/login` has no demo shortcuts. Startup refuses a missing or short key and databases containing the bundled demo accounts. Public registration creates customers only. Staff accounts require separate provisioning. Keep this single-worker SQLite instance private. Simulations are disabled outside demo mode. To roll back, stop the container and start the previously tested image with the same key and a compatible database backup.
+
+The admin map polls `GET /api/tracking/positions` every five seconds while enabled. The authenticated event stream remains at `/api/tracking/live`. The old browser-to-browser WebSocket relay is disabled. New tracking links use 32 hexadecimal characters. Existing links still work. Anyone with the link can see the reported location, so share it only with the intended recipient.
+
 ### Package the complete demo
 
 With Docker installed, run from the repository root:
 
 ```sh
 docker build -t tracksy-demo .
-docker run --rm -p 127.0.0.1:8000:8000 -v tracksy-data:/var/lib/tracksy tracksy-demo
+docker run --rm -e TRACKSY_DEMO=true -p 127.0.0.1:8000:8000 -v tracksy-data:/var/lib/tracksy tracksy-demo
 ```
 
 Open http://127.0.0.1:8000/login. The volume persists shipments across restarts. The container runs as an unprivileged user and checks database connectivity at `/health/ready`. Use this single-worker image for a private demonstration. For an externally accessible demo of the full backend, place it behind authenticated ingress and TLS. The bundled accounts, sample scheduler and SQLite database are for demonstration workloads.

@@ -1,4 +1,5 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
+from app.config import settings
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 from app.database import get_db
@@ -15,5 +16,7 @@ async def get_active_disruptions(db: AsyncSession = Depends(get_db)):
 @router.post("/simulate")
 async def simulate_disruption():
     """Demo button — creates a random disruption."""
+    if not settings.TRACKSY_DEMO:
+        raise HTTPException(status_code=403, detail="Simulation disabled")
     result = await disruption_engine.simulate_disruption()
     return result

@@ -1,4 +1,4 @@
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, EmailStr, Field, field_validator
 from typing import List, Optional
 from datetime import datetime
 from app.models import UserRole, Priority, TransportMode, OrderStatus, VehicleType, VehicleStatus, FuelType, AlertType, AlertSeverity
@@ -12,7 +12,14 @@ class UserBase(BaseModel):
     phone: Optional[str] = None
 
 class UserCreate(UserBase):
-    password: str
+    password: str = Field(min_length=12, max_length=72)
+
+    @field_validator("password")
+    @classmethod
+    def validate_password_size(cls, value: str) -> str:
+        if len(value.encode()) > 72:
+            raise ValueError("Password exceeds 72 UTF-8 bytes")
+        return value
 
 class UserLogin(BaseModel):
     email: EmailStr
@@ -33,8 +40,7 @@ class UserOut(UserBase):
     is_active: bool
     created_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = {"from_attributes": True}
 
 # Supplier
 class SupplierBase(BaseModel):
@@ -49,8 +55,7 @@ class SupplierOut(SupplierBase):
     rating: float
     total_orders: int
 
-    class Config:
-        from_attributes = True
+    model_config = {"from_attributes": True}
 
 # Order
 class OrderBase(BaseModel):
@@ -94,8 +99,7 @@ class OrderOut(OrderBase):
     updated_at: Optional[datetime] = None
     delivered_at: Optional[datetime] = None
 
-    class Config:
-        from_attributes = True
+    model_config = {"from_attributes": True}
 
 # Vehicle
 class VehicleBase(BaseModel):
@@ -115,8 +119,7 @@ class VehicleOut(VehicleBase):
     last_maintenance: Optional[datetime] = None
     mileage_km: float
 
-    class Config:
-        from_attributes = True
+    model_config = {"from_attributes": True}
 
 # Driver
 class DriverBase(BaseModel):
@@ -132,8 +135,7 @@ class DriverOut(DriverBase):
     current_lat: Optional[float] = None
     current_lon: Optional[float] = None
 
-    class Config:
-        from_attributes = True
+    model_config = {"from_attributes": True}
 
 # Tracking
 class TrackingEventBase(BaseModel):
@@ -146,14 +148,19 @@ class TrackingEventBase(BaseModel):
     heading: float
 
 class TrackingEventCreate(TrackingEventBase):
-    order_id: int
+    order_id: int = Field(gt=0)
+    lat: float = Field(ge=-90, le=90)
+    lon: float = Field(ge=-180, le=180)
+    speed_kmh: float = Field(ge=0, allow_inf_nan=False)
+    heading: float = Field(ge=0, le=360)
+    message: str = Field(max_length=500)
+    status: str = Field(min_length=1, max_length=64)
 
 class TrackingEventOut(TrackingEventBase):
     id: int
     timestamp: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = {"from_attributes": True}
 
 # Alert
 class AlertOut(BaseModel):
@@ -165,8 +172,7 @@ class AlertOut(BaseModel):
     is_read: bool
     created_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = {"from_attributes": True}
 
 # Analytics
 class AnalyticsSummary(BaseModel):

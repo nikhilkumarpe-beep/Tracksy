@@ -3,6 +3,7 @@ from pydantic import Field
 import secrets
 
 class Settings(BaseSettings):
+    TRACKSY_DEMO: bool = False
     PROJECT_NAME: str = "Tracksy"
     API_V1_STR: str = "/api"
     SECRET_KEY: str = Field(default_factory=lambda: secrets.token_urlsafe(48))

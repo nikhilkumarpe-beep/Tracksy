@@ -1,7 +1,10 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+from starlette.concurrency import run_in_threadpool
 from app.database import get_db
+from app.config import settings
 from app.models import User, Supplier, Driver, UserRole
 from app.schemas import UserCreate, UserLogin, Token, UserOut
 from app.auth import get_password_hash, verify_password, create_access_token, get_current_user
@@ -10,13 +13,19 @@ router = APIRouter()
 
 @router.post("/register", response_model=UserOut)
 async def register(user_in: UserCreate, db: AsyncSession = Depends(get_db)):
+    if not settings.TRACKSY_DEMO and user_in.role != UserRole.CUSTOMER:
+        raise HTTPException(status_code=403, detail="Staff accounts require provisioning")
+    if not settings.TRACKSY_DEMO and user_in.email in {
+        "admin@tracksy.io", "driver@demo.com", "supplier@demo.com", "customer@demo.com"
+    }:
+        raise HTTPException(status_code=400, detail="Reserved demo address")
     if user_in.role == UserRole.ADMIN:
         raise HTTPException(status_code=403, detail="Administrator accounts require provisioning")
     result = await db.execute(select(User).where(User.email == user_in.email))
     if result.scalars().first():
         raise HTTPException(status_code=400, detail="Email already registered")
     
-    hashed_pass = get_password_hash(user_in.password)
+    hashed_pass = await run_in_threadpool(get_password_hash, user_in.password)
     new_user = User(
         email=user_in.email,
         hashed_password=hashed_pass,
@@ -26,7 +35,11 @@ async def register(user_in: UserCreate, db: AsyncSession = Depends(get_db)):
         phone=user_in.phone
     )
     db.add(new_user)
-    await db.flush()
+    try:
+        await db.flush()
+    except IntegrityError as exc:
+        await db.rollback()
+        raise HTTPException(status_code=409, detail="Account could not be created") from exc
     
     # Logic for extra tables
     if user_in.role == UserRole.SUPPLIER:
@@ -43,7 +56,7 @@ async def register(user_in: UserCreate, db: AsyncSession = Depends(get_db)):
 async def login(user_in: UserLogin, db: AsyncSession = Depends(get_db)):
     result = await db.execute(select(User).where(User.email == user_in.email))
     user = result.scalars().first()
-    if not user or not verify_password(user_in.password, user.hashed_password):
+    if not user or not user.is_active or not await run_in_threadpool(verify_password, user_in.password, user.hashed_password):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Incorrect email or password",

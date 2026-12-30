@@ -1,0 +1,30 @@
+name: Booking API and container
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - run: python -m pip check
+      - run: python -m unittest discover -s tests -v
+      - run: node --check app/static/js/simulation.js && node --check app/static/js/map.js
+      - name: Verify clean startup inside the runtime image
+        run: |
+          docker build -t tracksy:ci .
+          export SECRET_KEY=$(openssl rand -hex 32)
+          docker run -d --name tracksy -e SECRET_KEY -p 127.0.0.1:8000:8000 tracksy:ci
+          trap 'docker logs tracksy; docker rm -fv tracksy' EXIT
+          curl -fsS --retry 12 --retry-delay 2 --retry-connrefused http://127.0.0.1:8000/health/ready
+          curl -fsS http://127.0.0.1:8000/login > /tmp/login.html
+          grep -q 'login-form' /tmp/login.html
+          if grep -q 'Demo Roles' /tmp/login.html; then exit 1; fi

@@ -77,6 +77,7 @@
 
     <!-- Right Sidebar -->
     <div class="space-y-6">
+        {% if demo_mode %}
         <div class="bg-slate rounded-2xl border border-white/5 p-6 shadow-xl">
             <h3 class="font-semibold mb-4 flex items-center gap-2"><span>⚠️</span> Disruption Control</h3>
             <p class="text-xs text-text-2 mb-6">Trigger simulation events to test AI re-routing and real-time alerts.</p>
@@ -85,6 +86,7 @@
             </button>
         </div>
 
+        {% endif %}
         <div class="bg-slate rounded-2xl border border-white/5 p-6 shadow-xl">
             <h3 class="font-semibold mb-4">Collaborative Logistics</h3>
             <div class="space-y-4" id="capacity-sharing-list">
@@ -130,8 +132,8 @@
             row.innerHTML = `
                 <td class="p-4 font-mono text-xs text-teal">${order.tracking_id}</td>
                 <td class="p-4">
-                    <div class="font-medium">${order.origin_city} &rarr; ${order.dest_city}</div>
-                    <div class="text-[10px] text-text-2">${order.goods_type}</div>
+                    <div class="font-medium"><span data-lane></span></div>
+                    <div class="text-[10px] text-text-2"><span data-goods></span></div>
                 </td>
                 <td class="p-4">
                     <span class="text-[10px] px-2 py-1 rounded uppercase font-bold bg-white/10 text-text-2">${order.status}</span>
@@ -141,19 +143,15 @@
                     <a href="/track/${order.tracking_id}" class="text-teal hover:underline text-xs">View</a>
                 </td>
             `;
+            row.querySelector('[data-lane]').textContent = order.origin_city + ' → ' + order.dest_city;
+            row.querySelector('[data-goods]').textContent = order.goods_type;
             tableBody.appendChild(row);
 
-            // Add to map if in_transit
-            if (window.L && order.status === 'in_transit') {
-                mapManager.addAnimatedMarker({
-                    id: order.id,
-                    lat: order.origin_lat, // simplified
-                    lon: order.origin_lon,
-                    mode: order.transport_mode,
-                    tracking_id: order.tracking_id
-                });
-            }
         });
+
+        if (window.L) {
+            mapManager.updateVehiclePositions(await Tracksy.fetch('/tracking/positions'));
+        }
 
         // Load Alerts
         const alerts = await Tracksy.fetch('/alerts');
@@ -164,10 +162,11 @@
             div.innerHTML = `
                 <span class="${alert.severity === 'critical' ? 'text-danger' : 'text-warn'}">●</span>
                 <div>
-                    <div class="font-medium">${alert.message}</div>
+                    <div class="font-medium"><span data-message></span></div>
                     <div class="text-[10px] text-text-2">${Tracksy.formatDate(alert.created_at)}</div>
                 </div>
             `;
+            div.querySelector('[data-message]').textContent = alert.message;
             alertFeed.appendChild(div);
         });
     });

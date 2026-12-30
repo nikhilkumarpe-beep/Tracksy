@@ -1,6 +1,5 @@
 """Launch the local Tracksy demo from any working directory."""
 import argparse
-import asyncio
 import os
 from pathlib import Path
 import threading
@@ -27,11 +26,10 @@ def main():
     parser.add_argument("--no-browser", action="store_true")
     options = parser.parse_args()
     os.chdir(Path(__file__).resolve().parent)
+    os.environ.setdefault("TRACKSY_DEMO", "true")
     import uvicorn
     from app.main import app
-    from app.seed import seed_data
 
-    asyncio.run(seed_data())
     url = f"http://127.0.0.1:{options.port}/login"
     print(f"Starting Tracksy at {url}. Keep this terminal open.", flush=True)
     if not options.no_browser:

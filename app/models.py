@@ -92,7 +92,7 @@ class Supplier(Base):
 class Order(Base):
     __tablename__ = "orders"
     id = Column(Integer, primary_key=True, index=True)
-    tracking_id = Column(String, unique=True, index=True, default=lambda: str(uuid.uuid4())[:8].upper())
+    tracking_id = Column(String, unique=True, index=True, default=lambda: uuid.uuid4().hex.upper())
     supplier_id = Column(Integer, ForeignKey("suppliers.id"))
     customer_id = Column(Integer, ForeignKey("users.id"))
     driver_id = Column(Integer, ForeignKey("drivers.id"), nullable=True)

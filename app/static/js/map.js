@@ -75,6 +75,13 @@ class MapManager {
     }
 
     updateVehiclePositions(data) {
+        const active = new Set(data.map(order => String(order.id)));
+        for (const id of Object.keys(this.markers)) {
+            if (!active.has(id)) {
+                this.markers[id].remove();
+                delete this.markers[id];
+            }
+        }
         data.forEach(order => {
             this.addAnimatedMarker(order);
         });

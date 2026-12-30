@@ -12,35 +12,39 @@ const SimulationEngine = {
         const btn = document.getElementById('btn-simulation');
         if (this.isActive) {
             btn.classList.add('bg-teal', 'text-navy');
-            btn.innerText = 'Demo Mode: ON';
+            btn.innerText = 'Live positions on';
             this.start();
         } else {
             btn.classList.remove('bg-teal', 'text-navy');
-            btn.innerText = 'Demo Mode: OFF';
+            btn.innerText = 'Live positions off';
             this.stop();
         }
     },
 
-    start() {
-        console.log('Simulation started.');
-        this.interval = setInterval(async () => {
-            // Fetch live positions from backend
+    async start() {
+        const generation = this.generation = (this.generation || 0) + 1;
+        const poll = async () => {
             try {
-                const data = await Tracksy.fetch('/tracking/live');
-                // Normally we'd use EventSource, but for simulation demo,
-                // we'll just poll or handle the stream via WebSocket
-                if (typeof mapManager !== 'undefined') {
+                const data = await Tracksy.fetch('/tracking/positions');
+                if (this.isActive && generation === this.generation) {
                     mapManager.updateVehiclePositions(data);
                 }
-            } catch (e) {
-                console.error('Simulation poll failed', e);
+            } catch (error) {
+                if (this.isActive && generation === this.generation) {
+                    Tracksy.toast('Live positions unavailable', 'error');
+                    this.toggle();
+                }
+                return;
             }
-        }, 3000);
+            if (this.isActive && generation === this.generation) {
+                this.interval = setTimeout(poll, 5000);
+            }
+        };
+        await poll();
     },
 
     stop() {
-        console.log('Simulation stopped.');
-        if (this.interval) clearInterval(this.interval);
+        clearTimeout(this.interval);
     },
 
     async triggerDisruption() {
@@ -48,13 +52,6 @@ const SimulationEngine = {
             const result = await Tracksy.fetch('/disruptions/simulate', { method: 'POST' });
             Tracksy.toast(`🚨 Disruption Triggered: ${result.description}`, 'error');
             
-            // Broadcast via WebSocket (simulated)
-            if (typeof wsClient !== 'undefined' && wsClient.socket) {
-                wsClient.socket.send(JSON.stringify({
-                    type: 'disruption_event',
-                    ...result
-                }));
-            }
         } catch (e) {
             Tracksy.toast('Simulation error', 'error');
         }
