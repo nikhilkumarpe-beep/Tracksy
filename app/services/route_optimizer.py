@@ -110,6 +110,8 @@ class RouteOptimizer:
         dlat = math.radians(lat2 - lat1)
         dlon = math.radians(lon2 - lon1)
         a = math.sin(dlat / 2)**2 + math.cos(math.radians(lat1)) * math.cos(math.radians(lat2)) * math.sin(dlon / 2)**2
+        # Floating-point rounding can push antipodal distances just above 1.
+        a = min(1.0, max(0.0, a))
         c = 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
         return R * c
 
